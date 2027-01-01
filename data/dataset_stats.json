@@ -1,0 +1,18 @@
+{
+  "edition": "JagX AI 2.9 Pro",
+  "knowledge_articles": 52,
+  "train_chars": 153990,
+  "val_chars": 4827,
+  "train_tokens": 58417,
+  "val_tokens": 1775,
+  "sft_train_examples": 121,
+  "sft_val_examples": 14,
+  "tokenizer": {
+    "vocab_size": 1024,
+    "num_merges": 758,
+    "sample_bytes": 20011,
+    "sample_tokens": 8056,
+    "bytes_per_token": 2.484
+  },
+  "bpe_roundtrip_verified": true
+}

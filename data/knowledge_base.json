@@ -1,0 +1,705 @@
+[
+  {
+    "id": "jagx-identity",
+    "title": "JagX AI 2.9 Architecture and Identity",
+    "category": "JagX AI",
+    "tags": [
+      "jagx",
+      "identity",
+      "architecture",
+      "transformer",
+      "independent"
+    ],
+    "content": "JagX AI 2.9 is an independent, multipurpose AI workbench built and trained from scratch without relying on third-party AI APIs or downloaded pretrained weights. Its neural core is a modern decoder-only Transformer written in C++17 with OpenMP parallelization and SIMD auto-vectorization. It uses Rotary Positional Embeddings (RoPE), RMSNorm, SwiGLU feed-forward layers, Grouped-Query Attention (GQA), weight tying between token embeddings and the output projection, KV-cache autoregressive decoding, and AdamW optimization with cosine learning-rate decay. For tokenization, JagX AI 2.9 uses a lossless byte-level BPE tokenizer trained from scratch with special chat and reasoning markers. To handle exact computation reliably on CPU hardware, JagX combines the trained neural model with native deterministic engines for exact mathematics, sandboxed Python execution, local BM25/TF-IDF memory retrieval, CSV/JSON data analysis, SVG/HTML visual generation, and structured planning."
+  },
+  {
+    "id": "jagx-honest-limits",
+    "title": "JagX AI 2.9 Scope, Compute Scale, and Transparency",
+    "category": "JagX AI",
+    "tags": [
+      "transparency",
+      "benchmarks",
+      "limits",
+      "honesty",
+      "cpu"
+    ],
+    "content": "Transparency is a core principle of JagX AI 2.9. Frontier commercial language models are trained on thousands of GPUs over months using trillions of tokens. JagX AI 2.9 is trained locally on a 4-core CPU machine in minutes with approximately 2.5 million parameters and a compact curated corpus. Because of that compute scale, its pure neural weights cannot match trillion-parameter cloud models on broad open-domain world knowledge or long-horizon reasoning. Every metric shown in the Benchmarks tab—including finite-difference gradient checks, KV-cache equivalence error, validation perplexity, and native tool pass rates—is genuinely measured on this machine. The web studio clearly labels whether an answer comes from neural weights, deterministic native engines, or a hybrid trace."
+  },
+  {
+    "id": "transformer-overview",
+    "title": "How Decoder-Only Transformers Work",
+    "category": "AI & ML",
+    "tags": [
+      "transformer",
+      "attention",
+      "llm",
+      "deep learning",
+      "nlp"
+    ],
+    "content": "A decoder-only Transformer predicts the next token in a sequence given all previous tokens. First, integer token IDs are mapped to dense vectors using an embedding table. Next, a stack of identical blocks applies pre-normalization, causal multi-head self-attention, a residual connection, a second normalization, a gated feed-forward network, and another residual connection. Causal masking ensures position t only attends to positions 0 through t, preventing information leakage from future tokens. After the final block, RMSNorm stabilizes activations and a linear projection maps hidden states to vocabulary logits. During training, cross-entropy loss compares predicted logits with the true next tokens, and backpropagation computes exact gradients to update all parameters via AdamW."
+  },
+  {
+    "id": "rope-explained",
+    "title": "Rotary Positional Embeddings (RoPE)",
+    "category": "AI & ML",
+    "tags": [
+      "rope",
+      "positions",
+      "embeddings",
+      "attention"
+    ],
+    "content": "Rotary Positional Embeddings encode token position directly inside query and key vectors by rotating pairs of coordinates by an angle proportional to the token index and inverse wavelength frequency. When computing the dot product between a rotated query at position t and a rotated key at position s, the result naturally depends on the relative offset (t - s). RoPE avoids adding fixed position vectors to embeddings, generalizes smoothly across sequence lengths within context, and preserves vector norms because rotation matrices are orthogonal."
+  },
+  {
+    "id": "gqa-explained",
+    "title": "Grouped-Query Attention (GQA) and KV Cache",
+    "category": "AI & ML",
+    "tags": [
+      "gqa",
+      "kv-cache",
+      "attention",
+      "inference",
+      "speed"
+    ],
+    "content": "Grouped-Query Attention shares each key and value head across multiple query heads. For example, with 6 query heads and 2 key-value heads, each KV head serves a group of 3 query heads. This cuts KV-projection parameters and KV-cache memory by a factor of three while keeping expressive query diversity. During autoregressive generation, caching past K and V vectors avoids recomputing earlier tokens at every step, reducing generation complexity per new token from quadratic to linear in context length."
+  },
+  {
+    "id": "swiglu-rmsnorm",
+    "title": "RMSNorm and SwiGLU Feed-Forward Networks",
+    "category": "AI & ML",
+    "tags": [
+      "rmsnorm",
+      "swiglu",
+      "silu",
+      "normalization",
+      "mlp"
+    ],
+    "content": "RMSNorm normalizes a vector by dividing by its root mean square plus a small epsilon and multiplying by a learned scale vector, skipping mean centering to reduce computation while keeping training stable. SwiGLU replaces a standard single-activation MLP with two parallel projections: a gate path passed through SiLU (x * sigmoid(x)) and an up-projection path multiplied element-wise before a down-projection. This multiplicative gating lets the network route features dynamically and consistently improves language modeling perplexity per parameter."
+  },
+  {
+    "id": "bpe-tokenization",
+    "title": "Byte-Level Byte-Pair Encoding (BPE)",
+    "category": "AI & ML",
+    "tags": [
+      "bpe",
+      "tokenizer",
+      "utf8",
+      "subword",
+      "nlp"
+    ],
+    "content": "Byte-Pair Encoding starts with raw UTF-8 bytes as base tokens so that any Unicode character, symbol, accent, or code token can be represented losslessly with zero unknown tokens. On a training corpus, BPE repeatedly finds the most frequent adjacent pair of tokens and merges them into a new token ID until reaching the target vocabulary size. Common words and English suffixes compress into single tokens, shortening sequences and allowing a fixed context window to cover more text."
+  },
+  {
+    "id": "adamw-cosine",
+    "title": "AdamW Optimizer, Gradient Clipping, and Cosine Schedule",
+    "category": "AI & ML",
+    "tags": [
+      "adamw",
+      "optimizer",
+      "learning-rate",
+      "training",
+      "backpropagation"
+    ],
+    "content": "AdamW tracks exponential moving averages of gradients (first moment m) and squared gradients (second moment v) with bias correction to adapt step sizes per parameter. Unlike classic L2 regularization, AdamW decouples weight decay so 2D weight matrices shrink smoothly without distorting adaptive variance estimates; 1D normalization scales typically receive zero weight decay. Gradient clipping caps the global L2 norm to prevent exploding updates. A linear warmup raises the learning rate safely from zero, followed by cosine decay down to a small minimum learning rate for stable convergence."
+  },
+  {
+    "id": "rag-bm25",
+    "title": "Retrieval-Augmented Generation (RAG) and BM25",
+    "category": "AI & ML",
+    "tags": [
+      "rag",
+      "bm25",
+      "tfidf",
+      "search",
+      "memory"
+    ],
+    "content": "Retrieval-Augmented Generation grounds responses by searching an external or local document store for relevant chunks before composing an answer. BM25 scores documents by balancing term frequency saturation (parameter k1), document length normalization (parameter b), and inverse document frequency (IDF). Combining BM25 with TF-IDF cosine similarity lets a local AI recall uploaded notes, manuals, and facts accurately without retraining the neural weights on every update."
+  },
+  {
+    "id": "python-basics",
+    "title": "Python Programming Essentials",
+    "category": "Programming",
+    "tags": [
+      "python",
+      "coding",
+      "functions",
+      "lists",
+      "dicts",
+      "async"
+    ],
+    "content": "Python emphasizes readability, dynamic typing, and rich standard libraries. Core building blocks include lists for ordered mutable sequences, tuples for immutable records, sets for unique membership, and dictionaries for fast hash-table lookup. List comprehensions write concise transformations, context managers (with statements) ensure files and sockets close safely, and type hints improve maintainability. Use dataclasses for structured data, pathlib for cross-platform paths, and pytest or unittest for automated verification."
+  },
+  {
+    "id": "javascript-web",
+    "title": "Modern JavaScript, HTML, and CSS",
+    "category": "Programming",
+    "tags": [
+      "javascript",
+      "html",
+      "css",
+      "frontend",
+      "web",
+      "dom"
+    ],
+    "content": "Modern web applications separate semantic structure (HTML5), visual styling (CSS Grid, Flexbox, custom properties), and interactive logic (ES modules, async/await, Fetch API, EventSource for SSE). Accessible interfaces use proper button and label semantics, sufficient color contrast, keyboard navigation, and responsive layouts that adapt smoothly from phones to wide desktop monitors. TypedArrays and Float32Array enable numeric computing and neural inference directly in the browser."
+  },
+  {
+    "id": "sql-databases",
+    "title": "SQL and Relational Database Design",
+    "category": "Programming",
+    "tags": [
+      "sql",
+      "sqlite",
+      "database",
+      "indexes",
+      "normalization",
+      "joins"
+    ],
+    "content": "Relational databases organize data into tables linked by primary and foreign keys. SQL supports filtering (WHERE), aggregation (GROUP BY, HAVING), sorting (ORDER BY), and combining tables (INNER, LEFT, RIGHT JOIN). B-tree indexes accelerate lookups and range queries on frequently filtered columns at a modest write overhead. Always use parameterized queries to prevent SQL injection, wrap multi-row mutations in transactions for atomicity, and normalize schemas to avoid inconsistent duplicate state."
+  },
+  {
+    "id": "algorithms-big-o",
+    "title": "Algorithms, Data Structures, and Big-O Complexity",
+    "category": "Computer Science",
+    "tags": [
+      "algorithms",
+      "big-o",
+      "data structures",
+      "sorting",
+      "graphs"
+    ],
+    "content": "Big-O notation describes how runtime or memory grows with input size n. Constant O(1) covers hash table lookups and array indexing; logarithmic O(log n) covers binary search and balanced trees; linear O(n) covers single passes; O(n log n) covers mergesort and heapsort; quadratic O(n^2) occurs in nested loops over all pairs. Graphs are explored using BFS for shortest unweighted paths, DFS for topological order and cycle detection, and Dijkstra's algorithm for non-negative weighted shortest paths."
+  },
+  {
+    "id": "cpp-systems",
+    "title": "C++ Performance, SIMD, and OpenMP",
+    "category": "Programming",
+    "tags": [
+      "cpp",
+      "c++",
+      "simd",
+      "avx",
+      "openmp",
+      "performance"
+    ],
+    "content": "C++ excels at compute-intensive engines because it offers zero-cost abstractions, contiguous memory layouts (std::vector), predictable lifetimes, and compiler auto-vectorization. Compiling with -O3 -march=native unlocks SIMD instructions like AVX2 and AVX-512 that process 8 to 16 floats per cycle. OpenMP pragmas parallelize independent loops across CPU cores with minimal boilerplate. Keeping inner matrix loops row-major and cache-friendly often yields larger speedups than micro-optimizations."
+  },
+  {
+    "id": "api-security",
+    "title": "Web APIs, HTTP, and Security Fundamentals",
+    "category": "Computer Science",
+    "tags": [
+      "api",
+      "http",
+      "rest",
+      "security",
+      "sse",
+      "cors",
+      "xss"
+    ],
+    "content": "RESTful HTTP APIs map resources to URLs and use methods semantically: GET reads, POST creates or triggers actions, PUT/PATCH updates, and DELETE removes. Server-Sent Events (SSE) stream incremental updates like AI tokens over a single HTTP connection. Fundamental security practices include escaping untrusted HTML to prevent XSS, parameterizing SQL queries, validating input sizes and types, enforcing timeouts and resource limits on code execution sandboxes, and never exposing secrets in client code."
+  },
+  {
+    "id": "git-workflow",
+    "title": "Git Version Control and Engineering Workflow",
+    "category": "Programming",
+    "tags": [
+      "git",
+      "version control",
+      "commits",
+      "branches",
+      "debugging"
+    ],
+    "content": "Git snapshots repository history in a directed acyclic graph of commits. Keep commits focused and atomic with descriptive messages. Develop features on branches, verify with automated tests before merging, and use git diff and git status to inspect changes carefully. When debugging, isolate the smallest reproducible case, inspect actual inputs and outputs, check assumptions with assertions, and fix root causes instead of hiding symptoms."
+  },
+  {
+    "id": "algebra-equations",
+    "title": "Algebra: Linear and Quadratic Equations",
+    "category": "Mathematics",
+    "tags": [
+      "math",
+      "algebra",
+      "quadratic",
+      "equations",
+      "roots"
+    ],
+    "content": "A linear equation a*x + b = 0 has the solution x = -b / a (when a != 0). A quadratic equation a*x^2 + b*x + c = 0 is solved using the quadratic formula: x = (-b +/- sqrt(b^2 - 4*a*c)) / (2*a). The discriminant D = b^2 - 4*a*c determines root nature: D > 0 gives two distinct real roots, D = 0 gives one repeated real root, and D < 0 gives a conjugate pair of complex roots."
+  },
+  {
+    "id": "calculus-basics",
+    "title": "Calculus: Derivatives, Gradients, and Integrals",
+    "category": "Mathematics",
+    "tags": [
+      "calculus",
+      "derivatives",
+      "integrals",
+      "gradient",
+      "chain rule"
+    ],
+    "content": "The derivative f'(x) measures the instantaneous rate of change of a function f at x. Key rules include the power rule d/dx(x^n) = n*x^(n-1), the product rule, and the chain rule d/dx(f(g(x))) = f'(g(x))*g'(x), which powers neural network backpropagation. The definite integral from a to b computes signed area under a curve and is approximated numerically using the trapezoidal rule or Simpson's rule. Partial derivatives assemble into the gradient vector pointing steepest ascent."
+  },
+  {
+    "id": "linear-algebra",
+    "title": "Linear Algebra: Vectors, Matrices, and Dot Products",
+    "category": "Mathematics",
+    "tags": [
+      "linear algebra",
+      "matrices",
+      "vectors",
+      "dot product",
+      "eigenvalues"
+    ],
+    "content": "Matrices represent linear transformations between vector spaces. For matrix A (m x k) and B (k x n), entry (i, j) of A*B is the dot product of row i of A and column j of B. The dot product of two vectors equals the product of their norms times the cosine of the angle between them, making it central to attention scores and cosine similarity search. Orthogonal matrices (like RoPE rotations) satisfy R^T * R = I and preserve vector lengths."
+  },
+  {
+    "id": "probability-stats",
+    "title": "Probability, Bayes Theorem, and Descriptive Statistics",
+    "category": "Mathematics",
+    "tags": [
+      "statistics",
+      "probability",
+      "bayes",
+      "mean",
+      "variance",
+      "regression"
+    ],
+    "content": "Mean measures the arithmetic center of data, median resists outliers, and variance/standard deviation quantify spread around the mean. Bayes' theorem updates belief given evidence: P(A|B) = P(B|A) * P(A) / P(B). Linear regression fits a line y = m*x + b minimizing squared residuals. Cross-entropy loss measures divergence between true labels and predicted probabilities, linking information theory directly to maximum likelihood estimation."
+  },
+  {
+    "id": "number-theory",
+    "title": "Number Theory, Primes, and Combinatorics",
+    "category": "Mathematics",
+    "tags": [
+      "primes",
+      "gcd",
+      "factorization",
+      "combinatorics",
+      "permutations"
+    ],
+    "content": "A prime number is an integer greater than 1 divisible only by 1 and itself. Every integer greater than 1 factors uniquely into primes. Euclid's algorithm finds the greatest common divisor (GCD) quickly via repeated remainder operations. Permutations P(n, k) = n! / (n-k)! count ordered selections, while combinations C(n, k) = n! / (k!*(n-k)!) count unordered selections."
+  },
+  {
+    "id": "physics-core",
+    "title": "Classical Mechanics, Energy, and Electromagnetism",
+    "category": "Science",
+    "tags": [
+      "physics",
+      "newton",
+      "energy",
+      "electricity",
+      "thermodynamics"
+    ],
+    "content": "Newton's second law states F = m*a, relating net force, mass, and acceleration. Kinetic energy is 0.5*m*v^2 and gravitational potential energy near Earth's surface is m*g*h (g ~ 9.81 m/s^2). Conservation laws state total energy and momentum stay constant in isolated systems. In circuits, Ohm's law relates voltage, current, and resistance via V = I*R, and electrical power is P = V*I. Thermodynamics governs heat, work, and entropy."
+  },
+  {
+    "id": "biology-genetics",
+    "title": "Cells, DNA, and Photosynthesis",
+    "category": "Science",
+    "tags": [
+      "biology",
+      "dna",
+      "cells",
+      "photosynthesis",
+      "genetics"
+    ],
+    "content": "Cells are the fundamental units of life. DNA stores genetic instructions using four nucleotide bases—adenine (A), thymine (T), cytosine (C), and guanine (G)—paired A-T and C-G. Transcription copies DNA to mRNA, and translation reads codons at ribosomes to build proteins. In plants and algae, photosynthesis uses sunlight, water, and carbon dioxide inside chloroplasts to produce glucose and oxygen."
+  },
+  {
+    "id": "chemistry-basics",
+    "title": "Atoms, Periodic Trends, and Chemical Reactions",
+    "category": "Science",
+    "tags": [
+      "chemistry",
+      "atoms",
+      "molecules",
+      "ph",
+      "reactions"
+    ],
+    "content": "Atoms consist of a nucleus (protons and neutrons) surrounded by electrons in quantized energy levels. Atomic number counts protons and defines the element. Covalent bonds share electrons while ionic bonds transfer them. Chemical equations balance atom counts on both sides, obeying conservation of mass. The pH scale runs logarithmically from acidic (below 7) through neutral (7) to basic (above 7)."
+  },
+  {
+    "id": "earth-climate",
+    "title": "Solar System, Earth Systems, and Renewable Energy",
+    "category": "Science",
+    "tags": [
+      "astronomy",
+      "solar",
+      "climate",
+      "energy",
+      "earth"
+    ],
+    "content": "Earth orbits the Sun once every ~365.25 days at an average distance of 1 Astronomical Unit (~149.6M km). Its 23.5-degree axial tilt drives seasons. Solar photovoltaic panels convert sunlight directly into electricity using semiconductor junctions, offering rapidly scaling clean energy especially well suited to high-irradiance equatorial and tropical regions such as West Africa."
+  },
+  {
+    "id": "nigeria-west-africa",
+    "title": "Nigeria, Lagos, Abuja, and African Tech Innovation",
+    "category": "World Knowledge",
+    "tags": [
+      "nigeria",
+      "lagos",
+      "abuja",
+      "africa",
+      "geography",
+      "tech"
+    ],
+    "content": "Nigeria is the most populous country in Africa, located in West Africa along the Gulf of Guinea. Its capital city is Abuja, centrally located in the Federal Capital Territory, while Lagos is its largest city and primary commercial, maritime, and technology hub. Major languages include English (official), Hausa, Yoruba, Igbo, and widely spoken Nigerian Pidgin. The currency is the Nigerian Naira (NGN). Nigeria has a vibrant startup and creative ecosystem spanning fintech, AI, music, film, and software engineering, with cities like Lagos, Abuja, Ibadan, Enugu, Kano, and Port Harcourt driving growth."
+  },
+  {
+    "id": "economics-finance",
+    "title": "Economics, Inflation, and Compound Interest",
+    "category": "Business & Finance",
+    "tags": [
+      "economics",
+      "finance",
+      "interest",
+      "inflation",
+      "supply",
+      "demand"
+    ],
+    "content": "Markets coordinate prices through supply and demand: higher demand or tighter supply raises equilibrium prices. Inflation measures the general rise in prices over time, reducing purchasing power. Compound interest grows principal exponentially according to A = P * (1 + r/n)^(n*t), making time and rate critical for both savings and debt. Unit economics compare customer lifetime value (LTV) against customer acquisition cost (CAC) to assess sustainable business growth."
+  },
+  {
+    "id": "product-startups",
+    "title": "Building Software Products and Launching Early",
+    "category": "Business & Finance",
+    "tags": [
+      "startup",
+      "product",
+      "mvp",
+      "launch",
+      "strategy",
+      "roadmap"
+    ],
+    "content": "Successful software launches focus on solving one concrete problem cleanly before expanding scope. Define the target user, write measurable acceptance criteria, ship a reliable minimum viable product (MVP), instrument real metrics, and iterate based on observed feedback. Balance quality engineering—tests, clear error messages, security, and fast load times—with pragmatic shipping velocity."
+  },
+  {
+    "id": "design-ux",
+    "title": "UI/UX Craft: Hierarchy, Contrast, and Readability",
+    "category": "Design",
+    "tags": [
+      "ui",
+      "ux",
+      "design",
+      "typography",
+      "accessibility",
+      "layout"
+    ],
+    "content": "Strong interfaces establish clear visual hierarchy through size, weight, spacing, and contrast rather than clutter. Limit color palettes to neutral surfaces plus one intentional accent color. Maintain readable body line lengths (60–75 characters), crisp contrast ratios (at least 4.5:1 for body text), clear focus states, and immediate visual feedback for every user action such as streaming, saving, or running tests."
+  },
+  {
+    "id": "writing-communication",
+    "title": "Clear Technical and Creative Writing",
+    "category": "Communication",
+    "tags": [
+      "writing",
+      "clarity",
+      "essays",
+      "emails",
+      "storytelling"
+    ],
+    "content": "Clear writing opens with the main point, uses concrete verbs, cuts filler words, and organizes ideas into short scannable paragraphs or bullets. Technical docs pair explanation with runnable examples. Creative storytelling relies on vivid sensory detail, tension, clear character motivation, and a satisfying resolution."
+  },
+  {
+    "id": "critical-thinking",
+    "title": "Problem Solving and First-Principles Thinking",
+    "category": "Reasoning",
+    "tags": [
+      "reasoning",
+      "logic",
+      "first principles",
+      "systems",
+      "debugging"
+    ],
+    "content": "First-principles thinking breaks a complex problem down into verified facts and constraints, discarding assumptions inherited only by habit. Useful steps include stating the goal clearly, decomposing into independent sub-problems, estimating magnitudes (Fermi checks), testing edge cases, comparing tradeoffs explicitly, and verifying conclusions against concrete measurements."
+  },
+  {
+    "id": "languages-nigeria",
+    "title": "Common Greetings Across English, Pidgin, Yoruba, Igbo, and Hausa",
+    "category": "Languages",
+    "tags": [
+      "languages",
+      "pidgin",
+      "yoruba",
+      "igbo",
+      "hausa",
+      "translation"
+    ],
+    "content": "Nigeria's linguistic richness includes helpful everyday greetings. In Nigerian Pidgin: 'How far?' means 'How are you?', 'I dey kampe' means 'I am doing well', and 'No wahala' means 'No problem'. In Yoruba: 'Bawo ni?' asks 'How are you?', 'E kaaro' means 'Good morning', and 'E se' means 'Thank you'. In Igbo: 'Kedu?' asks 'How are you?', 'Ututu oma' means 'Good morning', and 'Daalu' means 'Thank you'. In Hausa: 'Sannu' means 'Hello', 'Ina kwana?' asks 'Good morning / how did you sleep?', and 'Nagode' means 'Thank you'."
+  },
+  {
+    "id": "world-capitals",
+    "title": "Selected World Capitals and Continents",
+    "category": "World Knowledge",
+    "tags": [
+      "geography",
+      "capitals",
+      "world",
+      "countries",
+      "continents"
+    ],
+    "content": "Selected world capitals by region: Nigeria - Abuja; Ghana - Accra; Kenya - Nairobi; South Africa - Pretoria (executive), Cape Town (legislative), Bloemfontein (judicial); Egypt - Cairo; Ethiopia - Addis Ababa; Morocco - Rabat; United Kingdom - London; France - Paris; Germany - Berlin; Spain - Madrid; United States - Washington, D.C.; Canada - Ottawa; Brazil - Brasília; Japan - Tokyo; India - New Delhi; China - Beijing; Australia - Canberra."
+  },
+  {
+    "id": "time-zones-units",
+    "title": "Metric Units, Data Sizes, and Time Zones",
+    "category": "Reference",
+    "tags": [
+      "units",
+      "metric",
+      "conversion",
+      "timezone",
+      "wat",
+      "bytes"
+    ],
+    "content": "Common SI and digital conversions: 1 km = 1000 m = 0.621371 miles; 1 kg = 1000 g = 2.20462 lb; 0 C = 32 F = 273.15 K; 1 hour = 3600 seconds. In computing, 1 KB = 1000 bytes (SI) or 1 KiB = 1024 bytes (binary), 1 MB = 1000 KB, 1 GB = 1000 MB. Nigeria uses West Africa Time (WAT), which is UTC+1 year-round with no daylight saving shifts."
+  },
+  {
+    "id": "autonomous-driving-basics",
+    "title": "Autonomous Driving Simulation Stack and Safety Limits",
+    "category": "Robotics & Sim",
+    "tags": [
+      "self-driving",
+      "autonomous",
+      "lidar",
+      "pid",
+      "aeb",
+      "iso26262",
+      "car",
+      "simulation"
+    ],
+    "content": "An autonomous driving software stack has four main stages: perception (camera, radar, and LiDAR detecting lanes, vehicles, pedestrians, and traffic lights), localization (GPS, IMU, and HD maps), planning (trajectory generation, lane changes, and obstacle avoidance), and control (PID or pure-pursuit steering, throttle, and Automatic Emergency Braking). CRITICAL SAFETY LIMIT: JagX AI 2.9 includes an educational 2D browser simulation only. It is NOT certified under ISO 26262, lacks redundant sensor hardware and real-time OS guarantees, and MUST NEVER be deployed inside a real vehicle on public roads."
+  },
+  {
+    "id": "pid-control",
+    "title": "PID Controllers in Robotics and Lane Keeping",
+    "category": "Robotics & Sim",
+    "tags": [
+      "pid",
+      "control",
+      "steering",
+      "robotics",
+      "feedback"
+    ],
+    "content": "A Proportional-Integral-Derivative (PID) controller computes a correction command from three terms: P (proportional to current error e), I (accumulated past error eliminating steady-state drift), and D (rate of change de/dt damping oscillation). Output is u = Kp*e + Ki*integral(e) + Kd*(de/dt). In simulated lane keeping, e is the lateral offset from lane center and u guides the steering angle."
+  },
+  {
+    "id": "procedural-images-png",
+    "title": "Procedural Image Synthesis and Pure PNG Encoding",
+    "category": "Graphics",
+    "tags": [
+      "image",
+      "art",
+      "drawing",
+      "svg",
+      "png",
+      "fractal",
+      "julia",
+      "graphics"
+    ],
+    "content": "Images can be synthesized deterministically without diffusion models using parametric vector scenes (SVG gradients, mountain ridges, city skylines, starfields, planets, harmonic ribbons) or raster pixel algorithms such as Julia fractals and trigonometric plasma fields. A valid PNG file consists of an 8-byte signature followed by CRC32-checked chunks: IHDR (dimensions, bit depth, RGB color type), zlib-compressed scanlines inside IDAT, and IEND. Note that JagX procedural art differs from massive GPU diffusion models trained on billions of photographs."
+  },
+  {
+    "id": "web-research-ssrf",
+    "title": "Live Web Research and SSRF Protection",
+    "category": "Security & Web",
+    "tags": [
+      "internet",
+      "web",
+      "search",
+      "ssrf",
+      "http",
+      "wikipedia",
+      "security"
+    ],
+    "content": "Safe AI internet access queries open public APIs (such as Wikipedia REST and DuckDuckGo Instant Answer) and fetches user-specified http/https pages while defending against Server-Side Request Forgery (SSRF). SSRF guards resolve hostnames before connecting and block private, loopback (127.0.0.1), link-local (169.254.0.0/16), multicast, and reserved IP ranges, alongside strict timeouts, byte limits, and content-type checks. Always escape extracted web text before rendering to prevent XSS."
+  },
+  {
+    "id": "graphs-dijkstra-bfs",
+    "title": "Graph Algorithms: BFS, DFS, and Dijkstra",
+    "category": "Computer Science",
+    "tags": [
+      "graphs",
+      "bfs",
+      "dfs",
+      "dijkstra",
+      "shortest path",
+      "algorithms"
+    ],
+    "content": "Breadth-First Search (BFS) uses a queue to explore nodes level by level and finds shortest paths in unweighted graphs in O(V + E). Depth-First Search (DFS) uses a stack or recursion for cycle detection and topological sorting. Dijkstra's algorithm uses a min-heap priority queue to find shortest paths in non-negative weighted graphs in O((V + E) log V)—essential for route planning and network routing."
+  },
+  {
+    "id": "dynamic-programming",
+    "title": "Dynamic Programming and the 0/1 Knapsack Pattern",
+    "category": "Computer Science",
+    "tags": [
+      "dp",
+      "dynamic programming",
+      "knapsack",
+      "memoization",
+      "algorithms"
+    ],
+    "content": "Dynamic Programming solves optimization problems with overlapping subproblems and optimal substructure by caching sub-results instead of recomputing them. Top-down DP uses recursion plus memoization; bottom-up DP fills a table iteratively. In 0/1 knapsack, iterating capacity backwards with a 1D array prevents reusing an item twice and achieves O(n * capacity) time with O(capacity) memory."
+  },
+  {
+    "id": "cryptography-auth",
+    "title": "Password Hashing, HMAC, and Transport Security",
+    "category": "Security & Web",
+    "tags": [
+      "security",
+      "password",
+      "pbkdf2",
+      "hmac",
+      "tls",
+      "hash",
+      "auth"
+    ],
+    "content": "Never store plaintext passwords or fast unsalted hashes like MD5 or SHA-256 directly. Use slow salted key derivation functions such as Argon2id, scrypt, or PBKDF2-HMAC-SHA256 with high iteration counts and compare digests with constant-time comparison (hmac.compare_digest) to prevent timing attacks. Use TLS/HTTPS for encrypted transport and enforce strict input validation everywhere."
+  },
+  {
+    "id": "caching-lru",
+    "title": "Caching Strategies and LRU Eviction",
+    "category": "Computer Science",
+    "tags": [
+      "cache",
+      "lru",
+      "performance",
+      "ordereddict",
+      "systems"
+    ],
+    "content": "A Least Recently Used (LRU) cache keeps frequently accessed items in fast memory and evicts the item unused for the longest time when capacity is reached. Combining a hash map with a doubly linked list (or Python's collections.OrderedDict) achieves O(1) get and put operations."
+  },
+  {
+    "id": "react-typescript",
+    "title": "React Components, State, and TypeScript Safety",
+    "category": "Programming",
+    "tags": [
+      "react",
+      "typescript",
+      "frontend",
+      "hooks",
+      "state",
+      "ui"
+    ],
+    "content": "React builds user interfaces from composable components whose output is a pure function of props and state. Hooks like useState manage local state, useEffect synchronizes with external systems, and keys keep list reconciliation stable. TypeScript adds compile-time structural typing to catch null errors, mismatched API payloads, and prop bugs before code ships."
+  },
+  {
+    "id": "rust-memory-safety",
+    "title": "Rust Ownership, Borrowing, and Memory Safety",
+    "category": "Programming",
+    "tags": [
+      "rust",
+      "ownership",
+      "borrowing",
+      "memory",
+      "systems"
+    ],
+    "content": "Rust achieves C/C++-level speed without a garbage collector using ownership rules enforced at compile time: every value has one owner, references are either many immutable borrows or one mutable borrow, and lifetimes prevent dangling pointers and data races automatically."
+  },
+  {
+    "id": "linux-bash-ops",
+    "title": "Linux Shell Scripting and Safe Automation",
+    "category": "Programming",
+    "tags": [
+      "linux",
+      "bash",
+      "shell",
+      "scripting",
+      "devops",
+      "cli"
+    ],
+    "content": "Write resilient Bash scripts with `set -euo pipefail` so commands exit on errors, catch unset variables, and surface pipeline failures. Always double-quote variable expansions (\"$var\") to avoid word splitting, validate positional arguments early, and test destructive commands with dry runs first."
+  },
+  {
+    "id": "distributed-systems",
+    "title": "Distributed Systems, Retries, and Idempotency",
+    "category": "Computer Science",
+    "tags": [
+      "distributed",
+      "retries",
+      "backoff",
+      "idempotency",
+      "architecture"
+    ],
+    "content": "Networks drop packets, delay responses, and fail partially. Reliable services use timeouts on every outbound call, exponential backoff with jitter on retries, circuit breakers to prevent cascading load, and idempotency keys so retrying a mutation never charges a user or creates a duplicate record twice."
+  },
+  {
+    "id": "ml-overfitting-eval",
+    "title": "Overfitting, Regularization, and Honest ML Evaluation",
+    "category": "AI & ML",
+    "tags": [
+      "overfitting",
+      "regularization",
+      "validation",
+      "evaluation",
+      "ml"
+    ],
+    "content": "Overfitting happens when a model memorizes training data while performing poorly on unseen inputs, visible as falling training loss alongside rising validation loss. Mitigations include weight decay, larger diverse corpora, early stopping, and balanced datasets. Always evaluate on held-out examples and report actual measured numbers including known failure modes."
+  },
+  {
+    "id": "linear-regression-gd",
+    "title": "Linear Regression and Gradient Descent",
+    "category": "AI & ML",
+    "tags": [
+      "regression",
+      "gradient descent",
+      "loss",
+      "mse",
+      "machine learning"
+    ],
+    "content": "Linear regression models y = w*x + b by minimizing mean squared error MSE = mean((w*x + b - y)^2). Gradient descent iteratively nudges parameters opposite the loss gradient: w -= lr * dMSE/dw and b -= lr * dMSE/db. Too high a learning rate diverges; too low converges slowly."
+  },
+  {
+    "id": "testing-tdd",
+    "title": "Automated Testing and Verification Strategy",
+    "category": "Programming",
+    "tags": [
+      "testing",
+      "unittest",
+      "pytest",
+      "verification",
+      "qa"
+    ],
+    "content": "Strong test suites combine fast unit tests for pure logic and edge cases, integration tests across API and database boundaries, and end-to-end visual checks for critical user flows. For numerical and ML code, add mathematical invariants such as finite-difference gradient checks and equivalence tests."
+  },
+  {
+    "id": "system-design-basics",
+    "title": "System Design: Bottlenecks, Queues, and Scaling",
+    "category": "Computer Science",
+    "tags": [
+      "system design",
+      "scaling",
+      "queues",
+      "latency",
+      "throughput"
+    ],
+    "content": "Start system design with expected read/write rates, latency budgets, and failure modes. Scale progressively: optimize slow queries and add indexes first, introduce caching for hot reads, offload long-running tasks (like ML training or exports) to background workers or queues, and add horizontal stateless servers only once a single node hits measured limits."
+  },
+  {
+    "id": "africa-fintech-innovation",
+    "title": "African Software Ecosystems and Mobile-First Design",
+    "category": "World Knowledge",
+    "tags": [
+      "africa",
+      "nigeria",
+      "lagos",
+      "fintech",
+      "mobile",
+      "engineering"
+    ],
+    "content": "Across Lagos, Nairobi, Cairo, Accra, Kigali, and Cape Town, software teams build high-scale fintech, logistics, agritech, health, and AI tools serving mobile-first populations. Great engineering for real-world connectivity prioritizes lightweight payloads, offline-capable local execution, low-latency APIs, clear trust disclosures, and resilient retry logic."
+  },
+  {
+    "id": "optics-waves-light",
+    "title": "Light, Color, Waves, and Computer Displays",
+    "category": "Science",
+    "tags": [
+      "physics",
+      "light",
+      "waves",
+      "rgb",
+      "color",
+      "optics"
+    ],
+    "content": "Visible light is electromagnetic radiation roughly between 380 nm (violet) and 700 nm (red). Digital displays mix red, green, and blue (RGB) subpixels from 0 to 255 per channel (24-bit color = 16.7 million shades). Wave speed obeys v = f * lambda, and refraction bends light at boundaries according to Snell's law."
+  }
+]

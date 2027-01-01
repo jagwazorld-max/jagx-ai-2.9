@@ -1,0 +1,11 @@
+{"event":"start","mode":"sft","params":4197632,"threads":4,"vocab_size":1024,"d_model":256,"n_layers":6,"steps":280,"batch":8,"seq":128,"train_items":121}
+{"event":"step","step":1,"global_step":471,"total_steps":280,"train_loss":0.294777,"val_loss":1.45262,"ppl":1.34283,"gnorm":1.281,"lr":4e-05,"tok_per_sec":626.459,"elapsed":1.35204}
+{"event":"step","step":35,"global_step":505,"total_steps":280,"train_loss":0.186065,"val_loss":1.06653,"ppl":1.2045,"gnorm":1.20715,"lr":0.000592027,"tok_per_sec":1902.99,"elapsed":14.6964}
+{"event":"step","step":70,"global_step":540,"total_steps":280,"train_loss":0.0447244,"val_loss":0.795163,"ppl":1.04574,"gnorm":0.562588,"lr":0.000541534,"tok_per_sec":1997.44,"elapsed":28.2481}
+{"event":"step","step":105,"global_step":575,"total_steps":280,"train_loss":0.0214103,"val_loss":0.694205,"ppl":1.02164,"gnorm":0.260055,"lr":0.000452596,"tok_per_sec":1987.35,"elapsed":42.7815}
+{"event":"step","step":140,"global_step":610,"total_steps":280,"train_loss":0.0103861,"val_loss":0.655106,"ppl":1.01044,"gnorm":0.116643,"lr":0.000340307,"tok_per_sec":2028.53,"elapsed":56.3945}
+{"event":"step","step":175,"global_step":645,"total_steps":280,"train_loss":0.00845226,"val_loss":0.615648,"ppl":1.00849,"gnorm":0.0890633,"lr":0.000223723,"tok_per_sec":2027.74,"elapsed":70.1159}
+{"event":"step","step":210,"global_step":680,"total_steps":280,"train_loss":0.00726934,"val_loss":0.59604,"ppl":1.0073,"gnorm":0.0492146,"lr":0.00012263,"tok_per_sec":2016.83,"elapsed":84.3917}
+{"event":"step","step":245,"global_step":715,"total_steps":280,"train_loss":0.0043377,"val_loss":0.591193,"ppl":1.00435,"gnorm":0.0397709,"lr":5.41835e-05,"tok_per_sec":2011.85,"elapsed":98.7721}
+{"event":"step","step":280,"global_step":750,"total_steps":280,"train_loss":0.00388124,"val_loss":0.592269,"ppl":1.00389,"gnorm":0.0446221,"lr":3e-05,"tok_per_sec":2011.35,"elapsed":112.953}
+{"event":"done","saved":true,"out":"/home/antigravity/jagx-ai/checkpoints/jagx-2.9.jagx","global_step":750,"tokens_seen":949109,"elapsed":112.963}

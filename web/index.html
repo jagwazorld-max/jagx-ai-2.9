@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JagX AI 2.9 — Independent Neural Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">JX</div>
+        <div class="brand-meta">
+          <div class="brand-name">JagX AI <span>2.9 Pro</span></div>
+          <div class="brand-sub">4.2M Self-Trained · Zero AI APIs</div>
+        </div>
+      </div>
+
+      <button class="btn-primary new-chat-btn" id="newChatBtn">
+        <span>+</span> New Conversation
+      </button>
+
+      <nav class="nav-tabs" aria-label="Workspace views">
+        <button class="nav-btn active" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Studio Chat
+        </button>
+        <button class="nav-btn" data-view="images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Image Studio
+        </button>
+        <button class="nav-btn" data-view="web">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+          Web Research
+        </button>
+        <button class="nav-btn" data-view="driving">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17H3v-6l2-5h14l2 5v6h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/></svg>
+          AutoDrive Sim
+        </button>
+        <button class="nav-btn" data-view="code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Code Sandbox
+        </button>
+        <button class="nav-btn" data-view="lab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/></svg>
+          Neural Lab
+        </button>
+        <button class="nav-btn" data-view="memory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          Memory (RAG)
+        </button>
+        <button class="nav-btn" data-view="benchmarks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+          Benchmarks
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="section-label">Recent Threads</div>
+        <div id="threadList" class="thread-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="engineStatusPill">
+          <span class="dot" id="engineDot"></span>
+          <span id="engineStatusText">Loading JagX-2.9...</span>
+        </div>
+        <div class="footer-actions">
+          <button class="icon-btn" id="themeToggle" title="Toggle light/dark theme">◐</button>
+          <a class="icon-btn" href="/api/model/export?kind=quant" title="Download int8 JS weights">↓ JS</a>
+          <a class="icon-btn" href="/api/model/export?kind=checkpoint" title="Download .jagx checkpoint">↓ BIN</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main workspace -->
+    <main class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+          <div>
+            <h1 id="viewTitle">Studio Chat</h1>
+            <p class="topbar-sub" id="viewSubtitle">Independent C++17 Transformer + Native Deterministic Engines</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="chip-stat" id="paramChip">— params</div>
+          <div class="chip-stat accent" id="stepChip">Step —</div>
+          <button class="ghost-btn" id="inspectorToggle">Inspector</button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: CHAT -->
+      <section class="view active" id="view-chat">
+        <div class="chat-layout">
+          <div class="chat-column">
+            <div class="chat-scroll" id="chatScroll">
+              <div class="welcome-card" id="welcomeCard">
+                <div class="welcome-badge">100% BUILT FROM SCRATCH · ZERO EXTERNAL AI APIS</div>
+                <h2>Meet <span>JagX AI 2.9</span></h2>
+                <p>
+                  Powered by our custom C++17/OpenMP Transformer (RoPE, RMSNorm, SwiGLU, GQA, KV Cache)
+                  paired with native deterministic engines for exact math, sandboxed Python, BM25/TF-IDF memory,
+                  data charts, SVG visuals, and planning.
+                </p>
+                <div class="starter-grid">
+                  <button class="starter-btn" data-prompt="Who are you and how were you built?" data-mode="neural">
+                    <strong>Ask Neural Core</strong>
+                    <span>4.20M-param from-scratch Transformer</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="search the web for Lagos Nigeria technology" data-mode="web">
+                    <strong>Live Web Search</strong>
+                    <span>Wikipedia + DuckDuckGo (SSRF-guarded)</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="Draw a cyberpunk Lagos night skyline with neon reflections" data-mode="image">
+                    <strong>Generate Skyline Art</strong>
+                    <span>Procedural SVG artwork — zero API</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="Generate a colorful fractal julia png artwork" data-mode="image">
+                    <strong>Pure PNG Fractal</strong>
+                    <span>Direct Python zlib PNG rasterizer</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="Write a Python Dijkstra shortest path function" data-mode="code">
+                    <strong>Dijkstra Code + Run</strong>
+                    <span>Verified algorithm &amp; live sandbox run</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="Build a plan for a fintech API, write SQLite CRUD code, and draw a flowchart" data-mode="workflow">
+                    <strong>Multi-Step Workflow</strong>
+                    <span>Chains Planner + Code + Visual engines</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="solve 2x^2 - 5x - 3 = 0" data-mode="math">
+                    <strong>Exact Math Solver</strong>
+                    <span>AST algebra, calculus &amp; statistics</span>
+                  </button>
+                  <button class="starter-btn" data-prompt="Can you be put in a car for self driving?" data-mode="driving">
+                    <strong>AutoDrive Safety &amp; Sim</strong>
+                    <span>Honest limits + 2D LiDAR simulator</span>
+                  </button>
+                </div>
+              </div>
+              <div id="messagesList"></div>
+            </div>
+
+            <!-- Composer -->
+            <div class="composer-wrap">
+              <div class="mode-bar">
+                <button class="mode-pill active" data-mode="auto">Auto Hybrid</button>
+                <button class="mode-pill" data-mode="neural">Pure Neural</button>
+                <button class="mode-pill" data-mode="web">Web Search</button>
+                <button class="mode-pill" data-mode="image">Image Gen</button>
+                <button class="mode-pill" data-mode="workflow">Workflow</button>
+                <button class="mode-pill" data-mode="code">Code Lab</button>
+                <button class="mode-pill" data-mode="math">Math Lab</button>
+                <button class="mode-pill" data-mode="data">Data</button>
+                <button class="mode-pill" data-mode="rag">RAG</button>
+                <label class="temp-ctrl" title="Sampling temperature (0 = greedy)">
+                  <span>Temp</span>
+                  <input type="range" id="tempSlider" min="0" max="1.4" step="0.05" value="0.35" />
+                  <b id="tempVal">0.35</b>
+                </label>
+              </div>
+              <form id="chatForm" class="composer">
+                <textarea id="chatInput" rows="1" placeholder="Ask JagX AI 2.9 anything — math, code, CSV/JSON, SVG diagrams, plans, or raw neural generation..."></textarea>
+                <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </form>
+              <div class="composer-note">
+                Transparent mode: Every reply discloses whether it came from <b>JagX-2.9 Neural Weights</b> or a <b>Native Deterministic Engine</b>.
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Inspector Drawer -->
+          <aside class="inspector" id="inspectorPanel">
+            <div class="inspector-head">
+              <h3>Live Execution Inspector</h3>
+              <button class="icon-btn" id="inspectorClose">×</button>
+            </div>
+            <div class="inspector-body" id="inspectorBody">
+              <div class="empty-hint">
+                Send a message or click any neural token chip to inspect its top-5 softmax probabilities,
+                routing trace, RAG memory sources, and live SVG/HTML artifact preview.
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: NEURAL LAB -->
+      <section class="view" id="view-lab">
+        <div class="panel-grid">
+          <div class="card span-2">
+            <div class="card-head">
+              <div>
+                <h3>Live Fine-Tuning Studio (SFT)</h3>
+                <p>Add your own Q&amp;A examples and run real AdamW backpropagation in C++17. Active weights hot-reload on completion.</p>
+              </div>
+              <div class="train-controls">
+                <label>Steps <input type="number" id="trainSteps" value="30" min="5" max="150" /></label>
+                <label>LR <input type="number" id="trainLr" value="0.0008" step="0.0001" min="0.00005" max="0.005" /></label>
+                <button class="btn-primary" id="startTrainBtn">Train JagX-2.9</button>
+              </div>
+            </div>
+            <div class="train-status" id="trainStatusBar">Idle — Ready to fine-tune.</div>
+            <div class="chart-box" id="liveLossChart"></div>
+          </div>
+
+          <div class="card">
+            <h3>Add Training Example</h3>
+            <p class="muted">Custom examples are weighted 3× during live SFT fine-tuning and stored in SQLite.</p>
+            <form id="trainExForm" class="stack-form">
+              <input id="txUser" placeholder="User prompt (e.g. What is JagX's motto?)" required />
+              <input id="txThink" placeholder="Optional reasoning trace (<|think|>)" />
+              <textarea id="txAsst" rows="3" placeholder="Target assistant answer..." required></textarea>
+              <button type="submit" class="btn-secondary">Save Example</button>
+            </form>
+            <div id="customExList" class="mini-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>Byte-Level BPE Tokenizer Lab</h3>
+            <p class="muted">Inspect real token IDs, UTF-8 byte hex, and lossless compression ratio.</p>
+            <textarea id="tokInput" rows="3" class="mono-area">JagX AI 2.9: Lagos, Nigeria — E kaaro! x^2 + 2x + 1 = 0</textarea>
+            <div class="tok-meta" id="tokMeta"></div>
+            <div class="tok-chips" id="tokChips"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MEMORY RAG -->
+      <section class="view" id="view-memory">
+        <div class="panel-grid">
+          <div class="card">
+            <h3>Add Document to Local Memory</h3>
+            <p class="muted">Indexed immediately with BM25 + TF-IDF cosine hybrid search—no retraining required.</p>
+            <form id="memForm" class="stack-form">
+              <input id="memTitle" placeholder="Title (e.g. Company Pricing Notes)" required />
+              <input id="memCat" placeholder="Category (e.g. Project Docs)" value="User Note" />
+              <input id="memTags" placeholder="Comma-separated tags" />
+              <textarea id="memContent" rows="5" placeholder="Paste facts, documentation, or notes..." required></textarea>
+              <button type="submit" class="btn-primary">Index Document</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Test Hybrid Retrieval</h3>
+            <div class="search-row">
+              <input id="memSearchInput" placeholder="Search knowledge base &amp; uploaded notes..." />
+              <button class="btn-secondary" id="memSearchBtn">Search</button>
+            </div>
+            <div id="memSearchResults" class="mini-list"></div>
+          </div>
+          <div class="card span-2">
+            <h3>Indexed Knowledge Store</h3>
+            <div id="memDocsList" class="docs-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: CODE SANDBOX -->
+      <section class="view" id="view-code">
+        <div class="panel-grid">
+          <div class="card span-2">
+            <div class="card-head">
+              <div>
+                <h3>Isolated Python Sandbox &amp; AST Analyzer</h3>
+                <p>Runs locally in a temp directory with RLIMIT CPU/memory caps and restricted imports (no network/subprocess).</p>
+              </div>
+              <button class="btn-primary" id="runCodeBtn">▶ Run Code</button>
+            </div>
+            <textarea id="codeEditor" class="code-editor" spellcheck="false">def fibonacci(n):
+    a, b = 0, 1
+    out = []
+    for _ in range(n):
+        out.append(a)
+        a, b = b, a + b
+    return out
+
+nums = fibonacci(12)
+print("Fibonacci(12):", nums)
+print("Sum:", sum(nums))
+print("Ratios:", [round(nums[i]/nums[i-1], 4) for i in range(4, len(nums))])</textarea>
+            <div class="code-out-grid">
+              <div class="out-box">
+                <div class="section-label">STDOUT / STDERR</div>
+                <pre id="codeOutput">Click "Run Code" to execute in the sandbox.</pre>
+              </div>
+              <div class="out-box">
+                <div class="section-label">AST Static Analysis</div>
+                <div id="codeAnalysis">Waiting for run...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: IMAGE STUDIO -->
+      <section class="view" id="view-images">
+        <div class="panel-grid">
+          <div class="card span-2">
+            <div class="card-head">
+              <div>
+                <h3>Procedural Image &amp; Artwork Studio</h3>
+                <p>Generates original SVG scenes and pure-Python raster PNG fractals/plasma locally with zero external image APIs. (Procedural math synthesis — not a photorealistic diffusion model.)</p>
+              </div>
+            </div>
+            <div class="search-row">
+              <input id="imgPrompt" placeholder="Describe artwork (e.g. Cyberpunk Lagos skyline at night, sunset mountains, galaxy planet, JagX logo, plasma fractal)..." value="Cyberpunk Lagos skyline at night with neon reflections" />
+              <select id="imgStyle" class="btn-secondary">
+                <option value="auto">Auto Scene (SVG)</option>
+                <option value="png">Fractal / Plasma (PNG)</option>
+              </select>
+              <button class="btn-primary" id="imgGenBtn">Generate</button>
+            </div>
+            <div class="mode-bar" style="margin:6px 0 12px;max-width:none">
+              <button class="mode-pill img-preset" data-p="Golden sunset over ocean mountains with water reflections">Sunset Lake</button>
+              <button class="mode-pill img-preset" data-p="Cyberpunk Lagos skyline at night with neon lights">Lagos Skyline</button>
+              <button class="mode-pill img-preset" data-p="Deep space galaxy nebula with ringed planet">Space Planet</button>
+              <button class="mode-pill img-preset" data-p="Minimal geometric logo for JagX Pro">Brand Logo</button>
+              <button class="mode-pill img-preset" data-p="Emerald forest aurora wave abstract art">Abstract Waves</button>
+              <button class="mode-pill img-preset" data-p="Luminous Julia fractal cosmos" data-s="png">Julia PNG</button>
+              <button class="mode-pill img-preset" data-p="Sunset aurora plasma waves" data-s="png">Plasma PNG</button>
+            </div>
+            <div id="imgPreviewBox" class="chart-box" style="min-height:300px">Click Generate to synthesize local artwork.</div>
+            <div id="imgMetaRow" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--text-muted)"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: WEB RESEARCH -->
+      <section class="view" id="view-web">
+        <div class="panel-grid">
+          <div class="card">
+            <h3>Live Internet Search (SSRF-Guarded)</h3>
+            <p class="muted">Queries Wikipedia REST &amp; DuckDuckGo Instant Answer APIs directly — zero external LLM APIs.</p>
+            <div class="search-row">
+              <input id="webSearchInput" placeholder="Search topic (e.g. Lagos Nigeria, Python asyncio, Transformer)..." />
+              <button class="btn-primary" id="webSearchBtn">Search Web</button>
+            </div>
+            <div id="webSearchResults" class="mini-list" style="max-height:420px"></div>
+          </div>
+          <div class="card">
+            <h3>Read Public URL</h3>
+            <p class="muted">Blocks private/loopback/link-local IPs, enforces timeouts &amp; size limits, strips HTML tags safely.</p>
+            <div class="search-row">
+              <input id="webUrlInput" placeholder="https://en.wikipedia.org/wiki/Nigeria" />
+              <button class="btn-secondary" id="webFetchBtn">Fetch Page</button>
+            </div>
+            <pre id="webFetchOut" class="out-box" style="max-height:400px;overflow:auto;white-space:pre-wrap;font-size:12px">Enter a public https:// URL to inspect extracted text.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: AUTODRIVE SIM -->
+      <section class="view" id="view-driving">
+        <div class="panel-grid">
+          <div class="card span-2" id="drivingSimHost"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: BENCHMARKS & TRANSPARENCY -->
+      <section class="view" id="view-benchmarks">
+        <div class="panel-grid">
+          <div class="card span-2 disclosure-card">
+            <strong>Honesty &amp; Compute-Scale Disclosure</strong>
+            <p id="disclosureText">Loading measured results...</p>
+          </div>
+          <div class="card span-2">
+            <h3>Hybrid Architecture Diagram</h3>
+            <div id="archSvgBox"></div>
+          </div>
+          <div class="card">
+            <h3>Core Metrics (Measured Live)</h3>
+            <div class="metrics-grid" id="benchMetrics"></div>
+          </div>
+          <div class="card">
+            <h3>Pretraining &amp; SFT Loss Curves</h3>
+            <div id="benchLossChart" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <h3>Finite-Difference Gradient Check</h3>
+            <div id="gradCheckBox" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <h3>Native Tool Verification Suite</h3>
+            <div id="toolBenchBox" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

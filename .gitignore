@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+data/jagx.db
+data/jagx.db-*
+data/sft_live.bin
+checkpoints/*-backup.jagx
+checkpoints/*-tmp.jagx
+checkpoints/bench.jagx
+engine/jagx_engine
+.DS_Store
