@@ -627,19 +627,25 @@ async function genImage() {
   const style = $("imgStyle").value;
   if (!prompt) return;
   $("imgPreviewBox").innerHTML = "Synthesizing local artwork...";
-  const r = await fetch("/api/image", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, style }),
-  });
-  const d = await r.json();
-  if (d.kind === "png") {
-    $("imgPreviewBox").innerHTML = `<img alt="${esc(d.title)}" src="${d.data_url}" style="max-width:100%;width:560px;border-radius:10px" />`;
-    $("imgMetaRow").innerHTML = `<span>${esc(d.disclosure)}</span><a class="btn-secondary" style="text-decoration:none" download="jagx-art.png" href="${d.data_url}">Download PNG</a>`;
-  } else if (d.svg) {
-    $("imgPreviewBox").innerHTML = d.svg;
-    const svgUrl = URL.createObjectURL(new Blob([d.svg], { type: "image/svg+xml" }));
-    $("imgMetaRow").innerHTML = `<span>${esc(d.disclosure)}</span><a class="btn-secondary" style="text-decoration:none" download="jagx-art.svg" href="${svgUrl}">Download SVG</a>`;
+  $("imgMetaRow").textContent = "";
+  try {
+    const r = await fetch("/api/image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, style }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if (d.kind === "png") {
+      $("imgPreviewBox").innerHTML = `<img alt="${esc(d.title)}" src="${d.data_url}" style="max-width:100%;width:560px;border-radius:10px" />`;
+      $("imgMetaRow").innerHTML = `<span>${esc(d.disclosure)}</span><a class="btn-secondary" style="text-decoration:none" download="jagx-art.png" href="${d.data_url}">Download PNG</a>`;
+    } else if (d.svg) {
+      $("imgPreviewBox").innerHTML = d.svg;
+      const svgUrl = URL.createObjectURL(new Blob([d.svg], { type: "image/svg+xml" }));
+      $("imgMetaRow").innerHTML = `<span>${esc(d.disclosure)}</span><a class="btn-secondary" style="text-decoration:none" download="jagx-art.svg" href="${svgUrl}">Download SVG</a>`;
+    }
+  } catch (err) {
+    $("imgPreviewBox").innerHTML = `<div class="badge-fail">Image request failed (${esc(err.message)}).</div>`;
   }
 }
 $("imgGenBtn").onclick = genImage;
@@ -656,20 +662,25 @@ async function doWebSearch() {
   const q = $("webSearchInput").value.trim();
   if (!q) return;
   $("webSearchResults").innerHTML = `<div class="muted">Searching open web APIs...</div>`;
-  const r = await fetch("/api/web-search", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query: q, max_results: 5 }),
-  });
-  const d = await r.json();
-  if (!d.ok) {
-    $("webSearchResults").innerHTML = `<div class="mini-item">${esc(d.offline_notice || d.error || "No results")}</div>`;
-    return;
+  try {
+    const r = await fetch("/api/web-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: q, max_results: 5 }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if (!d.ok) {
+      $("webSearchResults").innerHTML = `<div class="mini-item">${esc(d.offline_notice || d.error || "No results")}</div>`;
+      return;
+    }
+    $("webSearchResults").innerHTML = d.results.map((it) => {
+      const safeUrl = /^https?:\/\//i.test(it.url) ? it.url : "";
+      return `<div class="mini-item"><div class="mini-item-head">${safeUrl ? `<a class="web-res-link" target="_blank" rel="noopener noreferrer" href="${esc(safeUrl)}">${esc(it.title)}</a>` : `<strong>${esc(it.title)}</strong>`}<span class="route-tag">${esc(it.source)}</span></div><div class="muted">${esc(it.snippet.slice(0, 260))}</div></div>`;
+    }).join("");
+  } catch (err) {
+    $("webSearchResults").innerHTML = `<div class="mini-item badge-fail">Search failed (${esc(err.message)}).</div>`;
   }
-  $("webSearchResults").innerHTML = d.results.map((it) => {
-    const safeUrl = /^https?:\/\//i.test(it.url) ? it.url : "";
-    return `<div class="mini-item"><div class="mini-item-head">${safeUrl ? `<a class="web-res-link" target="_blank" rel="noopener noreferrer" href="${esc(safeUrl)}">${esc(it.title)}</a>` : `<strong>${esc(it.title)}</strong>`}<span class="route-tag">${esc(it.source)}</span></div><div class="muted">${esc(it.snippet.slice(0, 260))}</div></div>`;
-  }).join("");
 }
 $("webSearchBtn").onclick = doWebSearch;
 $("webSearchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doWebSearch(); });
@@ -678,13 +689,18 @@ $("webFetchBtn").onclick = async () => {
   const url = $("webUrlInput").value.trim();
   if (!url) return;
   $("webFetchOut").textContent = "Fetching safely (SSRF checks active)...";
-  const r = await fetch("/api/fetch-url", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
-  const d = await r.json();
-  $("webFetchOut").textContent = d.ok ? `[${d.title}] (${d.bytes_read} bytes)\n\n${d.content}` : `Blocked / Error: ${d.error}`;
+  try {
+    const r = await fetch("/api/fetch-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    $("webFetchOut").textContent = d.ok ? `[${d.title}] (${d.bytes_read} bytes)\n\n${d.content}` : `Blocked / Error: ${d.error}`;
+  } catch (err) {
+    $("webFetchOut").textContent = `Fetch error: ${err.message}`;
+  }
 };
 
 // Boot
